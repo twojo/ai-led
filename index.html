@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI LED Indicator — Setup</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --border: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px 16px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 0.95rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .step-num { background: var(--accent); color: #fff; font-size: 0.8rem; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .drag-box { border: 2px dashed #475569; border-radius: 10px; padding: 20px; text-align: center; background: #0f172a; margin: 12px 0; }
+    .bookmarklet { display: inline-block; padding: 12px 22px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; font-weight: 700; text-decoration: none; border-radius: 8px; cursor: grab; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+    .bookmarklet:active { cursor: grabbing; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button { background: #334155; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; cursor: pointer; }
+    button:hover { background: #475569; }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    .mobile-banner { display: none; border-color: #3b82f6; }
+    ol { margin: 8px 0 0; padding-left: 20px; color: #cbd5e1; }
+    li { margin-bottom: 6px; }
+    kbd { background: #0f172a; border: 1px solid #475569; border-radius: 4px; padding: 1px 6px; font-size: 0.82rem; }
+    @media (max-width: 768px) { .mobile-banner { display: block; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>⚡ AI Status LED Setup</h1>
+    <p class="sub">Plug your Arduino Nano Matter into USB-C to get a live Thinking / Done indicator for Copilot &amp; ChatGPT.</p>
+
+    <div class="card mobile-banner">
+      <h2>📱 On your phone?</h2>
+      <p style="margin:0 0 10px; font-size:0.9rem; color:#cbd5e1;">Open this page on your Windows laptop in Chrome or Edge to drag the button to your bookmarks bar.</p>
+      <div class="btn-row">
+        <button class="primary" onclick="copyUrl()">Copy Setup URL</button>
+        <button onclick="emailUrl()">Email Link to Myself</button>
+      </div>
+      <div id="copyMsg" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">1</span> Add the Bookmarklet (One-Time)</h2>
+      <p style="margin:0; font-size:0.92rem; color:#cbd5e1;">Show your bookmarks bar (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>), then <strong>drag and drop</strong> this button onto it:</p>
+      <div class="drag-box">
+        <a class="bookmarklet"
+           href="javascript:(()=>{if(window.__aiLed){alert('AI LED watcher is already running on this tab.');return;}const enc=new TextEncoder();let writer,state='',wasGen=false,lastPing=0;const sel='button[data-testid=&quot;stop-button&quot;],button[aria-label*=&quot;Stop generating&quot; i],button[aria-label*=&quot;Stop responding&quot; i],button[aria-label*=&quot;Stop streaming&quot; i],button[aria-label=&quot;Stop&quot; i],button[title*=&quot;Stop responding&quot; i],button[title*=&quot;Stop generating&quot; i]';const write=async c=>{if(writer){try{await writer.write(enc.encode(c));}catch(e){}}};const send=async c=>{if(c!==state){state=c;lastPing=Date.now();await write(c);}};const isGen=()=>[...document.querySelectorAll(sel)].some(b=>b.offsetParent!==null);(async()=>{try{const port=await navigator.serial.requestPort();await port.open({baudRate:115200});writer=port.writable.getWriter();window.__aiLed=true;const dot=document.createElement('div');dot.title='Nano Matter LED Connected';dot.style.cssText='position:fixed;bottom:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#22c55e;z-index:999999;pointer-events:none;opacity:0.85;';document.body.appendChild(dot);await send('I');setInterval(()=>{const g=isGen();if(g){wasGen=true;if(state!=='T'){send('T');}else if(Date.now()-lastPing>=30000){lastPing=Date.now();write('P');}}else if(wasGen){wasGen=false;send('D');}},300);const clear=()=>{if(state==='D')send('I');};window.addEventListener('focus',clear);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')clear();});document.addEventListener('pointerdown',clear);document.addEventListener('keydown',clear);window.addEventListener('beforeunload',()=>send('I'));}catch(e){console.error('AI LED:',e);}})();})();">
+          ⚡ AI LED
+        </a>
+        <div class="hint">Don't click it here—drag it straight onto your bookmarks bar.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">2</span> Test Your Hardware (Optional)</h2>
+      <p style="margin:0; font-size:0.92rem; color:#cbd5e1;">Verify your USB-C cable and Nano Matter LED before opening Copilot or ChatGPT.</p>
+      <div class="btn-row">
+        <button id="btnConnect" class="primary" onclick="connectTest()">Connect USB-C</button>
+        <button id="btnT" onclick="sendTest('T')" disabled>Pulse (Thinking)</button>
+        <button id="btnD" onclick="sendTest('D')" disabled>Rainbow (Done)</button>
+        <button id="btnI" onclick="sendTest('I')" disabled>Off (Idle)</button>
+        <button id="btnDisc" onclick="disconnectTest()" disabled>Disconnect</button>
+      </div>
+      <div id="testStatus" class="status">Not connected. (Disconnect here before connecting on your AI tab.)</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">3</span> Daily Use</h2>
+      <ol>
+        <li>Open your <strong>Copilot</strong> or <strong>ChatGPT</strong> tab in Chrome or Edge.</li>
+        <li>Click <strong>⚡ AI LED</strong> on your bookmarks bar and pick your Nano Matter COM port.</li>
+        <li>A tiny green dot in the bottom-left confirms it's active. Switch tabs freely—when the LED shifts to a rainbow, your response is ready.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    let testPort, testWriter;
+    const enc = new TextEncoder();
+
+    function copyUrl() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        document.getElementById('copyMsg').textContent = 'Link copied! Paste it into Teams, Slack, or email to open on your laptop.';
+      });
+    }
+
+    function emailUrl() {
+      const url = encodeURIComponent(window.location.href);
+      window.location.href = `mailto:?subject=AI%20LED%20Setup%20Link&body=Open%20this%20on%20your%20laptop%20in%20Edge%20or%20Chrome:%0A%0A${url}`;
+    }
+
+    function setBtns(connected) {
+      ['btnT', 'btnD', 'btnI', 'btnDisc'].forEach(id => document.getElementById(id).disabled = !connected);
+      document.getElementById('btnConnect').disabled = connected;
+    }
+
+    async function connectTest() {
+      if (!('serial' in navigator)) {
+        document.getElementById('testStatus').textContent = 'Web Serial is not supported in this browser. Open in Chrome or Edge on desktop.';
+        return;
+      }
+      try {
+        testPort = await navigator.serial.requestPort();
+        await testPort.open({ baudRate: 115200 });
+        testWriter = testPort.writable.getWriter();
+        setBtns(true);
+        document.getElementById('testStatus').textContent = 'Connected! Try the LED modes above, then click Disconnect when done.';
+      } catch (e) {
+        document.getElementById('testStatus').textContent = 'Connection cancelled or port is busy.';
+      }
+    }
+
+    async function sendTest(cmd) {
+      if (testWriter) await testWriter.write(enc.encode(cmd));
+    }
+
+    async function disconnectTest() {
+      try {
+        if (testWriter) { await testWriter.write(enc.encode('I')); testWriter.releaseLock(); }
+        if (testPort) await testPort.close();
+      } catch (e) {}
+      testWriter = null; testPort = null;
+      setBtns(false);
+      document.getElementById('testStatus').textContent = 'Disconnected. You can now connect from your Copilot or ChatGPT tab.';
+    }
+  </script>
+</body>
+</html>
